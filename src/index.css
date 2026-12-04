@@ -1,0 +1,74 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+:root { color-scheme: dark; }
+body { font-family: Arial, sans-serif; }
+html, body, #root { width: 100%; height: 100%; min-height: 0; margin: 0; }
+body { overflow: hidden; background: #000; color: #eee; }
+button { border: 0; }
+.Container { width: 100%; height: 100svh; overflow: clip; background: #000; }
+.ForestScene { position: relative; width: 100%; height: 100%; overflow: clip; isolation: isolate; background: #000; }
+
+.BirchVoice { position: absolute; top: 0; height: 100%; min-width: 0; }
+.voice-1 { left: .8%; width: 17%; }
+.voice-2 { left: 36.5%; width: 15%; }
+.voice-3 { left: 53%; width: 28%; }
+.voice-4 { left: 83%; width: 17%; }
+.TreeTrunk { position: relative; width: 100%; height: 100%; isolation: isolate; }
+.TreeArt { position: absolute; z-index: 1; top: 0; left: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; pointer-events: none; user-select: none; }
+.TreeCrowArt { top: -.4%; height: 100.8svh; width: calc(100.8svh * var(--crow-aspect)); left: calc(92% - 100.8svh * var(--crow-anchor-offset)); }
+.EyeAperture { transition: ry 70ms steps(2, end); }
+.EyeBeat { animation: eye-beat 100ms steps(2, end); }
+@keyframes eye-beat { from { ry: 0; } to { ry: var(--eye-height); } }
+@media (prefers-reduced-motion: reduce) { .EyeBeat { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .EyeAperture { transition-duration: 0.01ms; } }
+.EyeColumn { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.StepHit { position: absolute; width: min(8vw, 128px); height: min(6svh, 72px); padding: 0; border: 0; border-radius: 50%; background: transparent; opacity: 0; transform: translate(-50%, -50%); cursor: pointer; pointer-events: auto; }
+.StepHit:focus-visible { opacity: 1; outline: 1px solid #ddd; }
+.CrowTrigger { position: absolute; z-index: 3; top: 24%; left: 16%; width: 34%; height: 36%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.CrowTrigger:focus-visible { outline: 1px solid #ddd; }
+
+.TreeVolume { position: absolute; z-index: 0; width: 24px; height: 24px; padding: 0; outline: none; transform: translate(-50%, -50%); touch-action: none; user-select: none; cursor: grab; }
+.MushroomArt { position: absolute; top: 50%; left: 50%; width: auto; height: var(--mushroom-size); max-width: none; transform-origin: var(--mushroom-origin-x) var(--mushroom-origin-y); transform: translate(calc(-1 * var(--mushroom-origin-x)), calc(-1 * var(--mushroom-origin-y))) rotate(var(--mushroom-angle)); pointer-events: auto; user-select: none; }
+.TreeVolume:active { cursor: grabbing; }
+.MushroomArt { transition: transform 120ms ease-out; }
+.TreeVolume:focus-visible .MushroomArt { filter: drop-shadow(0 0 3px #aaa); }
+
+.EnvironmentColumn { position: absolute; z-index: 2; top: 0; bottom: 0; left: 18%; width: 17%; overflow: clip; pointer-events: none; }
+.EnvironmentStage { position: absolute; inset: 0; }
+.SpiderDragHandle, .StumpDragHandle { position: absolute; left: 50%; padding: 0; outline: 0; background: transparent; touch-action: none; user-select: none; pointer-events: auto; cursor: grab; }
+.SpiderDragHandle:active, .StumpDragHandle:active { cursor: grabbing; }
+.SpiderDragHandle, .StumpDragHandle { transition: top 80ms linear; }
+.SpiderDragHandle:focus-visible img, .StumpDragHandle:focus-visible img { filter: drop-shadow(0 0 3px #aaa); }
+
+.SpiderDragHandle { z-index: 2; top: calc(21% + var(--control-value) * 24%); width: min(32svh, 26vw); aspect-ratio: 311 / 621; transform: translate(-50%, -100%); }
+.SpiderSprite { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+.StumpDragHandle { z-index: 1; top: calc(92% - var(--control-value) * 40%); height: 110%; aspect-ratio: 443 / 886; transform: translateX(-50%); }
+.StumpArt { display: block; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .Container { overflow-x: auto; }
+  .ForestScene { width: 140svh; min-width: 100%; }
+  .SpiderDragHandle { width: 30svh; }
+  .MushroomArt { height: min(24svh, 210px); }
+}
