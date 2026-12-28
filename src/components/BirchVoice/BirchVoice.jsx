@@ -22,11 +22,13 @@ import { eyeLayouts, crowEyes } from './eyeLayouts.js'
 const openTrees = [treeOpen4, treeOpen2, null, treeOpen1]
 const closedTrees = [treeClosed4, treeClosed2, null, treeClosed1]
 const mushrooms = [mushroom1, mushroom3, mushroom2, mushroom4]
+// Each point lies inside the trunk in the same artwork coordinates as the eyes.
+// The rotation origin is inside the stem of the corresponding mushroom PNG.
 const mushroomAnchors = [
-  { left: '74%', top: 'calc(28% - 0.5cm)', originX: '48%', originY: '94%', raised: 20, lowered: 145, size: 'min(24svh, 18vw)' },
-  { left: '73%', top: 'calc(28% - 1cm)', originX: '70%', originY: '94%', raised: 42, lowered: 152, size: 'min(24svh, 18vw)' },
-  { left: '45%', top: '80%', originX: '50%', originY: '94%', raised: -55, lowered: -145, size: 'min(18svh, 14vw)' },
-  { left: '22%', top: 'calc(35% - 0.5cm)', originX: '50%', originY: '94%', raised: -23, lowered: -150, size: 'min(20svh, 15vw)' },
+  { x: 319, y: 280, originX: '48%', originY: '94%', raised: 20, lowered: 145, size: 'min(24svh, 18vw)' },
+  { x: 246, y: 258, originX: '60%', originY: '90%', raised: 42, lowered: 152, size: 'min(24svh, 18vw)' },
+  { x: 235, y: 970, originX: '48%', originY: '92%', raised: -55, lowered: -145, size: 'min(18svh, 14vw)' },
+  { x: 47, y: 355, originX: '50%', originY: '94%', raised: -23, lowered: -150, size: 'min(20svh, 15vw)' },
 ]
 const crowBirchOpenStates = [crowBirch1, crowBirch2, crowBirch3, crowBirch4, crowBirch5].map((src, index) => ({ src, ...crowOriginals.open[index] }))
 const treeFrames = [...openTrees, ...closedTrees, ...crowBirchOpenStates.map(frame => frame.src), crowBirchClosed1].filter(Boolean)
@@ -159,7 +161,7 @@ function MushroomLever({ voice, onChange }) {
       aria-valuetext={level === 0 ? 'Без звука' : `${level * 25}%`}
       aria-orientation="vertical"
       style={{
-        left: anchor.left, top: anchor.top,
+        ...treePoint(voice.index, anchor.x, anchor.y),
         '--mushroom-origin-x': anchor.originX,
         '--mushroom-origin-y': anchor.originY,
         '--mushroom-size': anchor.size,
@@ -189,18 +191,31 @@ function MushroomLever({ voice, onChange }) {
     </div>
   )
 }
-function eyeHitStyle(voiceIndex, step) {
+
+// The crow artwork keeps its aspect ratio and is aligned to the first frame.
+const [offsetX, offsetY, scale] = crowBirchOpenStates[0].transform.match(/-?\d+(?:\.\d+)?/g).map(Number)
+
+function treePoint(voiceIndex, x, y) {
   const layout = eyeLayouts[voiceIndex]
-  const [x, y, width, height] = layout.open[step]
   if (voiceIndex !== 2) return {
     left: `${x / layout.width * 100}%`, top: `${y / layout.height * 100}%`,
-    width: `${width / layout.width * 100}%`, height: `${height / layout.height * 100}%`,
   }
-  const values = crowBirchOpenStates[0].transform.match(/-?\d+(?:\.\d+)?/g).map(Number)
-  const [offsetX, offsetY, scale] = values
   return {
     left: `calc(92% + 100.8svh * ${(x * scale + offsetX - crowOriginals.anchorX) / crowOriginals.height})`,
     top: `calc(-0.4% + 100.8svh * ${(y * scale + offsetY) / crowOriginals.height})`,
+  }
+}
+
+function eyeHitStyle(voiceIndex, step) {
+  const layout = eyeLayouts[voiceIndex]
+  const [x, y, width, height] = layout.open[step]
+  const position = treePoint(voiceIndex, x, y)
+  if (voiceIndex !== 2) return {
+    ...position,
+    width: `${width / layout.width * 100}%`, height: `${height / layout.height * 100}%`,
+  }
+  return {
+    ...position,
     width: `calc(100.8svh * ${width * scale / crowOriginals.height})`,
     height: `calc(100.8svh * ${height * scale / crowOriginals.height})`,
   }
