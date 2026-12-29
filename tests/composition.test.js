@@ -18,6 +18,7 @@ function engineWithGraph() {
   engine.sectionGains = Object.fromEntries(voiceIds.map(id => [id, { gain: param() }]))
   engine.voices = Object.fromEntries(voiceIds.map(id => [id, { volume: param(), triggerAttackRelease: mock(() => {}), triggerRelease() {} }]))
   engine.filters = { roots: { frequency: param(380) }, frost: { frequency: param(2600) } }
+  engine.windGate = { gain: param(1) }
   engine.windFilter = { frequency: param() }
   engine.windPan = { pan: param() }
   engine.reverbs = [{ wet: param() }]
@@ -140,4 +141,22 @@ test('spider density changes the intensity of wind and can suppress gusts', () =
   now = 2
   engine.playStep(7, now)
   expect(engine.voices.wind.triggerAttackRelease).toHaveBeenCalledWith('8n', 2, 0.8)
+})
+
+test('a broken thread silences wind across sections until reset', () => {
+  const engine = engineWithGraph()
+  engine.start(() => {})
+  engine.detachWind()
+  expect(engine.windGate.gain.rampTo).toHaveBeenLastCalledWith(0, 0.035)
+  engine.applyScene(sceneForBar(12), 1)
+  engine.manual.patterns.wind = Array(8).fill(true)
+  engine.setVolume('wind', 1)
+  engine.setControl('density', 1)
+  now = 5
+  expect(engine.playStep(7, now)).not.toContain('wind')
+  expect(engine.voices.wind.triggerAttackRelease).not.toHaveBeenCalled()
+  engine.stop()
+  engine.start(() => {})
+  expect(engine.windGate.gain.rampTo).toHaveBeenLastCalledWith(1, 0.035)
+  expect(engine.windDetached).toBe(false)
 })
