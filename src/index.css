@@ -72,3 +72,32 @@ button { border: 0; }
   .SpiderDragHandle { width: 30svh; }
   .MushroomArt { height: min(24svh, 210px); }
 }
+
+/* Split the 311 × 621 sprite just above the spider. */
+.SpiderDragHandle.is-detached { pointer-events: none; transition: none; }
+.BrokenThread {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  clip-path: inset(0 0 34%); transform-origin: 50% 0;
+  animation: thread-recoil 420ms ease-out forwards;
+}
+.is-detached .SpiderSprite {
+  clip-path: inset(66% 0 0); transform-origin: 50% 82%;
+  animation: spider-fall 700ms cubic-bezier(.42,0,.92,.6) forwards;
+}
+@keyframes thread-recoil {
+  30% { transform: scaleY(.66) rotate(3deg); }
+  65% { transform: scaleY(.82) rotate(-1deg); }
+  to { transform: scaleY(.76); }
+}
+@keyframes spider-fall {
+  to { transform: translateY(115svh) rotate(36deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .BrokenThread, .is-detached .SpiderSprite { animation-duration: 1ms; }
+}
+
+@media (any-pointer: fine) {
+  :root { --forest-cursor: url('./assets/forest/hand.png') 21 1, auto; }
+  :root:active { --forest-cursor: url('./assets/forest/press.png') 18 1, pointer; }
+  html, body, #root, #root * { cursor: var(--forest-cursor) !important; }
+}

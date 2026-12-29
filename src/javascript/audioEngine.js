@@ -17,6 +17,7 @@ export default class AudioEngine {
     this.effects = []
     this.filters = {}
     this.sectionGains = {}
+    this.windDetached = false
     this.masterGain = null
     this.initialized = false
     this.playing = false
@@ -78,7 +79,8 @@ export default class AudioEngine {
     const windReverb = new Tone.Reverb({ decay: 6, wet: 0.56 })
     const windPan = new Tone.Panner(0)
     const windChorus = new Tone.Chorus(0.65, 2.2, 0.2).start()
-    wind.chain(windFilter, windChorus, windReverb, windPan, sectionGains.wind, masterBus)
+    this.windGate = new Tone.Gain(this.windDetached ? 0 : 1)
+    wind.chain(windFilter, windChorus, windReverb, windPan, sectionGains.wind, this.windGate, masterBus)
     wind.volume.value = -23
 
     const mud = new Tone.MembraneSynth({ pitchDecay: 0.04, octaves: 3, envelope: { attack: 0.001, decay: 0.35, sustain: 0.01, release: 0.4 } })
@@ -98,7 +100,7 @@ export default class AudioEngine {
     this.filters = { roots: rootsFilter, frost: frostFilter, mud: mudFilter }
     this.masterGain = masterGain
     this.sectionGains = sectionGains
-    this.effects = [rootsFilter, rootsReverb, rootsPan, frostFilter, frostDelay, frostReverb, windFilter, windReverb, windPan, windChorus, mudDrive, mudCrusher, mudFilter, mudReverb, ...Object.values(sectionGains), masterBus, mistFilter, masterGain, masterLimiter]
+    this.effects = [this.windGate, rootsFilter, rootsReverb, rootsPan, frostFilter, frostDelay, frostReverb, windFilter, windReverb, windPan, windChorus, mudDrive, mudCrusher, mudFilter, mudReverb, ...Object.values(sectionGains), masterBus, mistFilter, masterGain, masterLimiter]
     this.initialized = true
   }
 
@@ -177,6 +179,7 @@ export default class AudioEngine {
     Object.values(this.voices).forEach(voice => { voice.volume.value = 0 })
     this.displayScene = sceneForBar(0)
     this.applyScene(this.displayScene, time, true)
+    this.windGate.gain.rampTo(this.windDetached ? 0 : 1, 0.035)
     this.masterGain.gain.rampTo(MASTER_GAIN, 0.08)
     if (this.loopId !== null) Tone.Transport.clear(this.loopId)
     Tone.Transport.position = 0
@@ -205,6 +208,7 @@ export default class AudioEngine {
       const pattern = this.manual.patterns[id] ?? this.scene.patterns[id]
       if (!pattern[step] || this.valueAt(`level.${id}`, time) < 0.015) return
       if (id === 'wind') {
+        if (this.windDetached) return
         const density = this.valueAt('density', time)
         const lastWindStep = pattern.lastIndexOf(true)
         if (density <= 0 || (step !== lastWindStep || this.windPlayed) && Math.random() > 0.2 + density * 0.7) return
@@ -249,7 +253,13 @@ export default class AudioEngine {
     this.automate('tempo', this.manual.tempo, 0.12, Tone.now())
   }
 
+  detachWind() {
+    this.windDetached = true
+    this.windGate?.gain.rampTo(0, 0.035)
+  }
+
   stop() {
+    this.windDetached = false
     this.playing = false
     this.generation += 1
     Tone.Transport.stop()

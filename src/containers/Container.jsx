@@ -7,7 +7,7 @@ import { restSnapshot } from '../javascript/composition.js'
 export default class Container extends PureComponent {
   constructor(props) {
     super(props)
-    this.state = { ...restSnapshot(), starting: false, currentStep: -1, soundingVoices: [] }
+    this.state = { detachedAt: null, resetId: 0, ...restSnapshot(), starting: false, currentStep: -1, soundingVoices: [] }
     this.audio = new AudioEngine()
     this.starting = false
     this.startRequest = 0
@@ -63,7 +63,8 @@ export default class Container extends PureComponent {
     this.starting = false
     cancelAnimationFrame(this.frame)
     this.audio.stop()
-    this.setState({ ...restSnapshot(), starting: false, currentStep: -1, soundingVoices: [] })
+    this.setState(state => ({ ...restSnapshot(), detachedAt: null, resetId: state.resetId + 1,
+      starting: false, currentStep: -1, soundingVoices: [] }))
   }
 
   handleKeyDown = (event) => {
@@ -89,6 +90,11 @@ export default class Container extends PureComponent {
     this.setState(this.audio.getSnapshot())
   }
 
+  detachSpider = (position) => {
+    this.audio.detachWind()
+    this.setState({ detachedAt: position })
+  }
+
   handleControlChange = (name, value) => {
     if (!this.audio.playing) return
     this.audio.setControl(name, value)
@@ -100,11 +106,12 @@ export default class Container extends PureComponent {
     return (
       <main className="Container" onClickCapture={this.handleSceneClick} aria-busy={starting}>
         <section className="ForestScene" aria-label="Берёзовая роща-секвенсор" data-playing={playing} data-section={sectionIndex} data-bar={sectionBar}>
-          <ForestEffects controls={controls} onChange={this.handleControlChange} />
+          <ForestEffects key={this.state.resetId} controls={controls} onChange={this.handleControlChange}
+            detachedAt={this.state.detachedAt} onDetach={this.detachSpider} />
           {voices.map(voice => (
             <BirchVoice
               key={voice.id} voice={voice} playing={playing} currentStep={currentStep}
-              sounding={soundingVoices.includes(voice.id)}
+              sounding={soundingVoices.includes(voice.id) && !(voice.id === 'wind' && this.state.detachedAt !== null)}
               echo={controls.echo} onEchoChange={value => this.handleControlChange('echo', value)}
               onStepToggle={this.handleStepToggle} onVolumeChange={this.handleVolumeChange}
             />

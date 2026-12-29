@@ -4,14 +4,16 @@ import stumpImage from '../../assets/forest/stump.png'
 
 const clamp = (value) => Math.min(1, Math.max(0, value))
 
-export default function ForestEffects({ controls, onChange }) {
+export default function ForestEffects({ controls, onChange, detachedAt, onDetach }) {
   const drag = useRef(null)
+  const taps = useRef([])
+  const detached = detachedAt !== null
 
   useEffect(() => {
     const move = (event) => {
       const active = drag.current
       if (!active || active.pointerId !== event.pointerId) return
-      if (Math.abs(event.clientY - active.startY) > 4) active.moved = true
+      if (Math.hypot(event.clientX - active.startX, event.clientY - active.startY) > 5) active.moved = true
       if (!active.moved) return
       const direction = active.control === 'density' ? 1 : -1
       onChange(active.control, clamp(active.startValue + direction * (event.clientY - active.startY) / active.travel))
@@ -19,31 +21,58 @@ export default function ForestEffects({ controls, onChange }) {
     const finish = (event) => {
       const active = drag.current
       if (!active || active.pointerId !== event.pointerId) return
+      drag.current = null
+      if (active.control === 'density') {
+        const now = event.timeStamp
+        if (event.type !== 'pointerup' || active.moved || !active.onSpider ||
+            Math.hypot(event.clientX - active.startX, event.clientY - active.startY) > 5 ||
+            now - active.started > 500) {
+          taps.current = []
+          return
+        }
+        taps.current = taps.current.filter(time => now - time <= 1000)
+        taps.current.push(now)
+        if (taps.current.length === 3) {
+          taps.current = []
+          onDetach(active.startValue)
+        }
+        return
+      }
       if (event.type === 'pointerup' && !active.moved) {
         const nextPosition = (Math.round(active.startValue * 4) + 1) % 5
         onChange(active.control, nextPosition / 4)
       }
-      drag.current = null
     }
+    const resetTaps = event => {
+      if (!event.target.closest?.('.SpiderDragHandle')) taps.current = []
+    }
+    window.addEventListener('pointerdown', resetTaps, true)
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', finish)
     window.addEventListener('pointercancel', finish)
     return () => {
+      window.removeEventListener('pointerdown', resetTaps, true)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', finish)
       window.removeEventListener('pointercancel', finish)
     }
-  }, [onChange])
+  }, [onChange, onDetach])
 
   const startDrag = (event, control) => {
     if (event.button !== undefined && event.button !== 0) return
+    if (drag.current || event.isPrimary === false) return
+    const box = event.currentTarget.getBoundingClientRect()
     event.preventDefault()
     try { event.currentTarget.setPointerCapture?.(event.pointerId) } catch {}
     const stage = event.currentTarget.closest('.EnvironmentStage')
     drag.current = {
       control,
       pointerId: event.pointerId,
+      started: event.timeStamp,
+      startX: event.clientX,
       startY: event.clientY,
+      onSpider: event.clientY >= box.top + box.height * 0.68 &&
+        Math.abs(event.clientX - box.left - box.width / 2) <= box.width * 0.35,
       startValue: controls[control],
       moved: false,
       travel: Math.max(stage?.getBoundingClientRect().height || window.innerHeight, 1) * (control === 'density' ? 0.24 : 0.4),
@@ -81,9 +110,12 @@ export default function ForestEffects({ controls, onChange }) {
     <div className="EnvironmentColumn" aria-label="Лесные эффекты">
       <div className="EnvironmentStage">
         <div
-          className="SpiderDragHandle"
-          {...dragProps('density', 'Паук — сила ветра')}
+          className={detached ? 'SpiderDragHandle is-detached' : 'SpiderDragHandle'}
+          {...(detached
+            ? { 'aria-hidden': true, style: { '--control-value': detachedAt } }
+            : dragProps('density', 'Паук — сила ветра'))}
         >
+          {detached && <img className="BrokenThread" src={spiderImage} alt="" draggable="false" />}
           <img className="SpiderSprite" src={spiderImage} alt="Паук на нити" draggable="false" />
         </div>
         <div
